@@ -138,7 +138,7 @@ impl ResponsiveMenuBar {
                         .into_iter()
                         .map(|t| {
                             t.width(match self.item_width {
-                                ItemWidth::Uniform(w) | ItemWidth::Static(w) => w,
+                                ItemWidth::Uniform(w) | ItemWidth::Static(w) | ItemWidth::Dynamic(w) => w,
                             })
                         })
                         .collect(),

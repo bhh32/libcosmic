@@ -47,6 +47,9 @@ pub enum ItemWidth {
     /// the default value will be used instead,
     /// which is the value of the Static variant
     Static(u16),
+    /// Use content-based width, measuring children and using the maximum.
+    /// Falls back to the provided value if measurement fails.
+    Dynamic(u16),
 }
 
 /// The height of an item
@@ -1648,6 +1651,38 @@ fn get_children_layout<Message>(
     let width = match item_width {
         ItemWidth::Uniform(u) => f32::from(u),
         ItemWidth::Static(s) => f32::from(menu_tree.width.unwrap_or(s)),
+        ItemWidth::Dynamic(d) => {
+            let max_width = menu_tree
+                .children
+                .iter()
+                .map(|mt| {
+                    mt.item.element.with_data(|w| {
+                        match w.as_widget().size().width {
+                            Length::Fixed(f) => f,
+                            Length::Shrink => {
+                                let l_width = w
+                                    .as_widget()
+                                    .layout(
+                                        &mut tree[mt.index],
+                                        renderer,
+                                        &Limits::new(Size::ZERO, Size::new(f32::MAX, f32::MAX)),
+                                    )
+                                    .size()
+                                    .width;
+
+                                if (f32::MAX - l_width) < 0.001 {
+                                    f32::from(d)
+                                } else {
+                                    l_width
+                                }
+                            }
+                            _ => f32::from(d),
+                        }
+                    })
+                })
+                .fold(f32::from(d), f32::max);
+            max_width
+        }
     };
 
     let child_sizes: Vec<Size> = match item_height {

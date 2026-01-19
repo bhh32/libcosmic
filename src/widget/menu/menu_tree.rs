@@ -178,6 +178,8 @@ pub enum MenuItem<A: MenuAction, L: Into<Cow<'static, str>>> {
     CheckBox(L, Option<icon::Handle>, bool, A),
     /// Represents a folder menu item.
     Folder(L, Vec<MenuItem<A, L>>),
+    /// Represents a folder menu item with explicit width.
+    FolderWithWidth(L, Vec<MenuItem<A, L>>, u16),
     /// Represents a divider between menu items.
     Divider,
 }
@@ -344,6 +346,33 @@ pub fn menu_items<
                         )),
                         menu_items(key_binds, children),
                     ));
+                }
+                MenuItem::FolderWithWidth(label, children, width) => {
+                    let l: Cow<'static, str> = label.into();
+
+                    trees.push(
+                        MenuTree::<Message>::with_children(
+                            RcElementWrapper::new(crate::Element::from(
+                                menu_button::<'static, _>(vec![
+                                    widget::text(l.clone()).into(),
+                                    widget::horizontal_space().into(),
+                                    widget::icon::from_name("pan-end-symbolic")
+                                        .size(16)
+                                        .icon()
+                                        .into(),
+                                ])
+                                .class(
+                                    if children.is_empty() {
+                                        theme::Button::MenuItem
+                                    } else {
+                                        theme::Button::MenuFolder
+                                    },
+                                ),
+                            )),
+                            menu_items(key_binds, children),
+                        )
+                        .width(width),
+                    );
                 }
                 MenuItem::Divider => {
                     if i != size - 1 {
